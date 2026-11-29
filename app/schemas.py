@@ -28,3 +28,12 @@ class CreateSlotsSchemas(BaseModel):
         return self
     starts_at: AwareDatetime
     ends_at: AwareDatetime
+
+class CreateBookingSchemas(BaseModel):
+    slot_id: int = Field(gt=0)
+
+class BookingSchemas(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slot_id: int

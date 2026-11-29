@@ -1,0 +1,10 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.models import Slots, Booking
+
+
+async def find_slot(slot_id: int, session: AsyncSession) -> Slots | None:
+    return await session.get(Slots, slot_id)
+
+async def add_booking(booking: Booking, session: AsyncSession) -> Booking:
+    session.add(booking)
+    return booking
