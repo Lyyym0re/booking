@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.repositories.bookings import find_slot, add_booking
+from app.repositories.bookings import find_slot, add_booking, find_booking, delete_booking_mark
 from sqlalchemy.exc import IntegrityError
 from psycopg.errors import UniqueViolation
 from app.models import Booking
@@ -8,8 +8,14 @@ from app.models import Booking
 class SlotAlreadyBooked(Exception):
     pass
 
+
 class SlotNotFound(Exception):
     pass
+
+
+class BookingNotFound(Exception):
+    pass
+
 
 async def book_slot(slot_id: int, session: AsyncSession) -> Booking:
     slot = await find_slot(slot_id, session)
@@ -25,11 +31,20 @@ async def book_slot(slot_id: int, session: AsyncSession) -> Booking:
         await session.rollback()
 
         if (
-            isinstance(exc.orig, UniqueViolation)
-            and exc.orig.diag.constraint_name == "uq_bookings_slot_id"
+                isinstance(exc.orig, UniqueViolation)
+                and exc.orig.diag.constraint_name == "uq_bookings_slot_id"
         ):
             raise SlotAlreadyBooked
         raise
 
     await session.refresh(booking)
     return booking
+
+
+async def delete_book_slot(booking_id: int, session: AsyncSession) -> None:
+    booking = await find_booking(booking_id, session)
+    if booking is None:
+        raise BookingNotFound
+    await delete_booking_mark(booking, session)
+    await session.commit()
+    return

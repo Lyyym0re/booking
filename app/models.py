@@ -6,12 +6,14 @@ from datetime import datetime
 class Base(DeclarativeBase):
     pass
 
+
 class Room(Base):
     __tablename__ = "rooms"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     capacity: Mapped[int | None] = mapped_column(nullable=True)
+
 
 class Slots(Base):
     __tablename__ = "slots"
@@ -21,6 +23,7 @@ class Slots(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
@@ -29,3 +32,14 @@ class Booking(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slot_id: Mapped[int] = mapped_column(ForeignKey("slots.id"))
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("username", name="uq_users_username"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), nullable=False)
+    password_hash: Mapped[str] = mapped_column(nullable=False)
