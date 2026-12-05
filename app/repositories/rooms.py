@@ -22,6 +22,15 @@ async def get_slots_for_room(room_id: int, session: AsyncSession, available_only
     return list(result)
 
 
+async def get_all_slots_rep(session: AsyncSession, available_only: bool) -> list[Slots]:
+    if not available_only:
+        result = await session.scalars(select(Slots))
+    else:
+        has_booking = select(Booking.id).where(Booking.slot_id == Slots.id).exists()
+        result = await session.scalars(select(Slots).where(~has_booking))
+    return list(result)
+
+
 async def create_room_rep(name: str, capacity: int | None, session: AsyncSession) -> Room:
     room = Room(name=name, capacity=capacity)
     session.add(room)
@@ -41,3 +50,11 @@ async def create_slots_rep(
     await session.commit()
     await session.refresh(slot)
     return slot
+
+
+async def delete_room_by_id_rep(room: Room, session: AsyncSession) -> None:
+    await session.delete(room)
+
+
+async def delete_slot_by_id_rep(slot: Slots, session: AsyncSession) -> None:
+    await session.delete(slot)

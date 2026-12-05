@@ -17,12 +17,16 @@ class BookingNotFound(Exception):
     pass
 
 
-async def book_slot(slot_id: int, session: AsyncSession) -> Booking:
+class BookingAccessDenied(Exception):
+    pass
+
+
+async def book_slot(slot_id: int, user_id: int, session: AsyncSession) -> Booking:
     slot = await find_slot(slot_id, session)
     if slot is None:
         raise SlotNotFound()
 
-    booking = Booking(slot_id=slot_id)
+    booking = Booking(slot_id=slot_id, user_id=user_id)
     await add_booking(booking, session)
     try:
         await session.commit()
@@ -41,10 +45,12 @@ async def book_slot(slot_id: int, session: AsyncSession) -> Booking:
     return booking
 
 
-async def delete_book_slot(booking_id: int, session: AsyncSession) -> None:
+async def delete_book_slot(booking_id: int, user_id: int, session: AsyncSession) -> None:
     booking = await find_booking(booking_id, session)
     if booking is None:
         raise BookingNotFound
+    if booking.user_id != user_id:
+        raise BookingAccessDenied
     await delete_booking_mark(booking, session)
     await session.commit()
     return

@@ -56,3 +56,8 @@ class UserSchemas(BaseModel):
 
     id: int
     username: str
+    role: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"

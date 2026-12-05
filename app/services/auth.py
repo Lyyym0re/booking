@@ -5,6 +5,10 @@ from pwdlib import PasswordHash
 from fastapi.concurrency import run_in_threadpool
 from app.models import User
 from sqlalchemy.exc import IntegrityError
+from datetime import UTC, datetime, timedelta
+import jwt
+import os
+
 
 
 class WrongUsernameOrPassword(Exception):
@@ -24,6 +28,14 @@ async def check_correct_user(username: str, password: str, session: AsyncSession
     if not valid:
         raise WrongUsernameOrPassword
     return user
+
+
+def create_access_token(user_id: int) -> str:
+    payload = {
+        "sub": str(user_id),
+        "exp": datetime.now(UTC) + timedelta(minutes=15),
+    }
+    return jwt.encode(payload, os.environ["JWT_SECRET_KEY"], algorithm="HS256")
 
 
 async def create_user(username: str, password: str, session: AsyncSession) -> User:
