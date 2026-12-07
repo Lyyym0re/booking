@@ -1,9 +1,8 @@
 from fastapi import FastAPI
-from app.api.rooms import router as router_rooms
-from app.api.bookings import router as router_bookings
-from app.api.auth import router as router_auth
+
+from app.api import auth, bookings, rooms
 
 app = FastAPI()
-app.include_router(router_rooms)
-app.include_router(router_bookings)
-app.include_router(router_auth)
+app.include_router(rooms.router)
+app.include_router(bookings.router)
+app.include_router(auth.router)

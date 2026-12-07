@@ -1,11 +1,13 @@
-from typing import Annotated
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from fastapi import Depends, HTTPException
-from app.models import User
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.db import get_session
 import os
+from typing import Annotated
+
 import jwt
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app import db
+from app.models import User
 
 bearer = HTTPBearer()
 
@@ -15,8 +17,8 @@ class WrongUserID(Exception):
 
 
 async def get_current_user(
-        credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
-        session: Annotated[AsyncSession, Depends(get_session)]
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
+    session: Annotated[AsyncSession, Depends(db.get_session)]
 ) -> User:
     try:
         jwt_str = credentials.credentials
@@ -41,7 +43,7 @@ async def get_current_user(
 
 
 async def require_admin(
-        user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(get_current_user)],
 ) -> None:
     if user.role != "admin":
         raise HTTPException(status_code=403)

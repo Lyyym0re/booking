@@ -1,5 +1,13 @@
-from pydantic import BaseModel, ConfigDict, Field, model_validator, AwareDatetime, StringConstraints
 from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+    AwareDatetime,
+    StringConstraints,
+)
 
 
 class RoomsSchemas(BaseModel):
@@ -11,7 +19,12 @@ class RoomsSchemas(BaseModel):
 
 
 class CreateRoomsSchemas(BaseModel):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=100
+        ),
+    ]
     capacity: int | None = Field(gt=0, default=None)
 
 
@@ -57,6 +70,7 @@ class UserSchemas(BaseModel):
     id: int
     username: str
     role: str
+
 
 class TokenResponse(BaseModel):
     access_token: str
