@@ -4,50 +4,51 @@
 
 Стек: Python 3.13, FastAPI, Pydantic, асинхронный SQLAlchemy, psycopg 3, PostgreSQL 17, Alembic, PyJWT и pytest.
 
-## Локальный запуск на Windows
+## Локальный запуск через Docker Compose
 
-Понадобятся Python 3.13 и запущенный Docker Desktop. Выполняйте команды в PowerShell из корня проекта.
+Запустите Docker Desktop и откройте PowerShell в корне проекта.
 
-### 1. Запустите PostgreSQL
-
-При первом запуске создайте контейнер:
+### 1. Соберите образ API
 
 ```powershell
-docker run -d --name booking-db -p 127.0.0.1:5433:5432 -e POSTGRES_DB=booking -e POSTGRES_PASSWORD=booking_dev -v booking_pgdata:/var/lib/postgresql/data postgres:17
+docker build -t booking-api .
 ```
 
-Если контейнер уже создан и остановлен, выполните `docker start booking-db`. Данные хранятся в именованном томе `booking_pgdata`. Порт `5433` используется на компьютере, порт `5432` — внутри контейнера.
+Compose использует образ с тегом `booking-api`. Повторите сборку после изменений кода, зависимостей или миграций.
 
-### 2. Установите зависимости и настройте окружение
+### 2. Создайте `.env`
+
+Сгенерируйте секрет JWT с помощью Python из собранного образа:
 
 ```powershell
-py -3.13 -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
+docker run --rm booking-api python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Создайте `.env` в корне проекта. Подставьте пароль и порт своего контейнера, если они отличаются от примера.
+В корне проекта создайте файл `.env` и вставьте сгенерированный секрет:
 
 ```dotenv
-DATABASE_URL=postgresql+psycopg://postgres:booking_dev@127.0.0.1:5433/booking
+POSTGRES_PASSWORD=booking_dev
 JWT_SECRET_KEY=replace_with_generated_secret
 ```
 
-Секрет для JWT можно сгенерировать командой:
-
-```powershell
-.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
-```
-
-Вставьте результат в `JWT_SECRET_KEY`. Git игнорирует `.env`.
+`POSTGRES_PASSWORD` используется при инициализации PostgreSQL и в строке подключения API. В примере указан пароль для локальной разработки. Compose задаёт `DATABASE_URL` сам. Внутри сети контейнеров PostgreSQL доступен по адресу `db:5432`. Git игнорирует `.env`.
 
 ### 3. Примените миграции и запустите API
 
 ```powershell
-.\venv\Scripts\python.exe -m alembic upgrade head
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --env-file .env
+docker compose run --rm api python -m alembic upgrade head
 ```
 
-Откройте [Swagger UI](http://127.0.0.1:8000/docs). Свежая база создаётся без пользователей и переговорных.
+Compose дождётся готовности PostgreSQL и выполнит миграции в одноразовом контейнере. После успешного завершения запустите приложение:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+API доступен в [Swagger UI](http://127.0.0.1:8001/docs). На свежей базе `GET /rooms` возвращает `200` и пустой список.
+
+Посмотреть логи можно через `docker compose logs api db`. Команда `docker compose down` останавливает и удаляет контейнеры проекта. PostgreSQL хранит данные в именованном томе `booking_data`, поэтому они сохраняются между запусками.
 
 ## Маршруты
 
@@ -78,7 +79,7 @@ JWT_SECRET_KEY=replace_with_generated_secret
 Зарегистрируйте через API отдельного пользователя, например `booking_test_admin`. Затем откройте консоль PostgreSQL:
 
 ```powershell
-docker exec -it booking-db psql -U postgres -d booking
+docker compose exec db psql -U postgres -d booking
 ```
 
 Выполните SQL, подставив имя зарегистрированного пользователя:
@@ -94,9 +95,19 @@ ADMIN_NAME=booking_test_admin
 ADMIN_PASSWORD=replace_with_registration_password
 ```
 
-При запущенном API на `127.0.0.1:8000` и доступной локальной базе выполните:
+### Запуск интеграционных тестов
+
+Тесты запускаются с Windows и обращаются к `127.0.0.1:8000`. После применения миграций откройте отдельный терминал и запустите API для тестов на этом порту:
 
 ```powershell
+docker compose run --rm -p 127.0.0.1:8000:8000 api
+```
+
+Оставьте его запущенным. Во втором окне PowerShell из корня проекта установите зависимости в локальное окружение и запустите тесты:
+
+```powershell
+py -3.13 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 .\venv\Scripts\python.exe -m pytest tests/test_booking.py -q
 ```
 
